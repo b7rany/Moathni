@@ -312,7 +312,7 @@ class _AdhkarAndTasbihScreenState extends State<AdhkarAndTasbihScreen>
           Container(
             margin: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
-              color: const Color(0xFF0D3B2E).withValues(alpha: 0.08),
+              color: const Color(0xFF0D3B2E).withOpacity(0.08),
               borderRadius: BorderRadius.circular(12),
             ),
             child: TabBar(
@@ -377,7 +377,7 @@ class _AdhkarAndTasbihScreenState extends State<AdhkarAndTasbihScreen>
           return Card(
             margin: const EdgeInsets.only(bottom: 12),
             color: done
-                ? const Color(0xFF1B7A43).withValues(alpha: 0.08)
+                ? const Color(0xFF1B7A43).withOpacity(0.08)
                 : null,
             child: InkWell(
               borderRadius: BorderRadius.circular(12),
@@ -469,7 +469,7 @@ class _AdhkarAndTasbihScreenState extends State<AdhkarAndTasbihScreen>
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<int>(
-                  initialValue: _selectedTasbihPhraseIndex,
+                  value: _selectedTasbihPhraseIndex,
                   isExpanded: true,
                   decoration: const InputDecoration(
                     border: OutlineInputBorder(),
