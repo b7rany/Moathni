@@ -1,0 +1,81 @@
+name: Build Moathni APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: 'stable'
+
+      - name: Generate Android project if missing
+        run: |
+          if [ ! -d "android" ]; then
+            flutter create . --platforms android --org com.moathni.app --project-name moathni
+          fi
+
+      - name: Copy adhan.mp3 to Android raw resources if present
+        run: |
+          if [ -f "assets/adhan.mp3" ]; then
+            mkdir -p android/app/src/main/res/raw
+            cp assets/adhan.mp3 android/app/src/main/res/raw/adhan.mp3
+            echo "Copied assets/adhan.mp3 to android/app/src/main/res/raw/adhan.mp3"
+          else
+            echo "Warning: assets/adhan.mp3 not found; notifications will use default sound."
+          fi
+
+      - name: Configure app label and permissions
+        run: |
+          python3 - << 'EOF'
+          path = "android/app/src/main/AndroidManifest.xml"
+          with open(path, "r", encoding="utf-8") as f:
+              content = f.read()
+
+          content = content.replace('android:label="moathni"', 'android:label="مؤذني"')
+          content = content.replace('android:label="Moathni"', 'android:label="مؤذني"')
+
+          perms = [
+              '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
+              '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
+              '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+              '<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />',
+              '<uses-permission android:name="android.permission.VIBRATE" />'
+          ]
+          for p in perms:
+              if p not in content:
+                  content = content.replace('<manifest', '<manifest\n    ' + p, 1)
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(content)
+          EOF
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Rename APK to Moathni.apk
+        run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/Moathni.apk
+
+      - name: Upload Moathni.apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Moathni
+          path: build/app/outputs/flutter-apk/Moathni.apk
