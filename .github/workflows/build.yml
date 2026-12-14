@@ -59,6 +59,15 @@ jobs:
                       "dependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'\n}\n")
           EOF
 
+      - name: App icon
+        run: |
+          command -v convert || sudo apt-get install -y imagemagick
+          for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            d=android/app/src/main/res/mipmap-${pair%:*}
+            mkdir -p $d
+            convert assets/icon.png -resize ${pair#*:}x${pair#*:} $d/ic_launcher.png
+          done
+
       - run: flutter pub get
       - run: flutter build apk --release
       - run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/Moathni.apk
