@@ -370,13 +370,20 @@ class _MoathniHomeState extends State<MoathniHome> {
 
     _updateNextPrayerCountdown();
 
-    AdhanAndFastingService.scheduleAdjustedPrayers(
-      fajr: fajr,
-      dhuhr: dhuhr,
-      asr: asr,
-      maghrib: maghrib,
-      isha: isha,
-    );
+    final days = List.generate(7, (d) {
+      final t = PrayerTimes(
+          coordinates, DateComponents.from(now.add(Duration(days: d))), params);
+      DateTime adj(DateTime v, String k) =>
+          v.add(Duration(minutes: _prayerOffsets[k] ?? 0));
+      return [
+        adj(t.fajr, 'fajr'),
+        adj(t.dhuhr, 'dhuhr'),
+        adj(t.asr, 'asr'),
+        adj(t.maghrib, 'maghrib'),
+        adj(t.isha, 'isha'),
+      ];
+    });
+    AdhanAndFastingService.scheduleAdjustedPrayers(days);
 
     AdhanAndFastingService.scheduleFastingReminders(
       notifyMonThu: _notifyMonThu,
@@ -471,6 +478,7 @@ class _MoathniHomeState extends State<MoathniHome> {
         ),
         centerTitle: true,
         actions: [
+          if (_currentTab < 2)
           IconButton(
             onPressed: _loadingLocation ? null : _fetchCurrentLocation,
             icon: const Icon(Icons.my_location),
@@ -499,9 +507,9 @@ class _MoathniHomeState extends State<MoathniHome> {
             label: tx('الأذكار'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.calendar_month_outlined),
-            selectedIcon: Icon(Icons.calendar_month),
-            label: tx('التقويم والصيام'),
+            icon: Icon(Icons.notifications_outlined),
+            selectedIcon: Icon(Icons.notifications),
+            label: tx('تنبيه'),
           ),
           NavigationDestination(
             icon: Icon(Icons.settings_outlined),
@@ -540,21 +548,25 @@ class _MoathniHomeState extends State<MoathniHome> {
     ];
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(10),
       children: [
         Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: const Color(0xFF0D3B2E),
             borderRadius: BorderRadius.circular(20),
           ),
-          child: Column(
+          child: CustomPaint(
+            painter: MosquePainter(),
+            child: SizedBox(
+              width: double.infinity,
+              child: Column(
             children: [
               Text(
                 tx(_placeName),
                 style: const TextStyle(
                   color: Color(0xFFD4AF37),
-                  fontSize: 17,
+                  fontSize: 15,
                   fontWeight: FontWeight.bold,
                 ),
                 textAlign: TextAlign.center,
@@ -562,67 +574,41 @@ class _MoathniHomeState extends State<MoathniHome> {
               const SizedBox(height: 4),
               Text(
                 tx(_statusText),
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
+                style: const TextStyle(color: Colors.white70, fontSize: 11),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 4),
               Text(
-                '${arabicDigits(hijri.hDay)} ${hijriMonthName(hijri.hMonth)} ${arabicDigits(hijri.hYear)}${tr('هـ', 'AH')}  |  $miladiText ${tr('م', '')}',
+                '${arabicDigits(hijri.hDay)} ${hijriMonthName(hijri.hMonth)} ${arabicDigits(hijri.hYear)} ${tr('هـ', 'AH')}  |  $miladiText ${tr('م', '')}',
                 style: const TextStyle(color: Colors.white, fontSize: 14),
                 textAlign: TextAlign.center,
               ),
-              const Divider(color: Colors.white24, height: 24),
+              const Divider(color: Colors.white24, height: 10),
               Text(
                 tr('الصلاة القادمة: $_nextPrayerName', 'Next prayer: ${tx(_nextPrayerName)}'),
                 style: const TextStyle(color: Colors.white70, fontSize: 14),
               ),
-              const SizedBox(height: 6),
               Text(
                 _formatDuration(_timeRemaining),
                 style: const TextStyle(
                   color: Color(0xFFD4AF37),
-                  fontSize: 32,
+                  fontSize: 26,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 1.5,
                 ),
               ),
-              const SizedBox(height: 14),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  ElevatedButton.icon(
-                    onPressed: () async {
-                      await AdhanAndFastingService.playAdhanPreview();
-                      setState(() => _isPlayingAdhan = true);
-                    },
-                    icon: const Icon(Icons.volume_up),
-                    label: Text(tx('تجربة صوت الأذان')),
-                  ),
-                  if (_isPlayingAdhan) ...[
-                    const SizedBox(width: 10),
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: const BorderSide(color: Colors.white54),
-                      ),
-                      onPressed: () async {
-                        await AdhanAndFastingService.stopAdhan();
-                        setState(() => _isPlayingAdhan = false);
-                      },
-                      icon: const Icon(Icons.stop),
-                      label: Text(tx('إيقاف')),
-                    ),
-                  ],
-                ],
-              ),
             ],
           ),
+            ),
+          ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 8),
         ...rows.map((row) {
           final int offset = row['offset'] as int;
           return Card(
-            margin: const EdgeInsets.only(bottom: 10),
+            margin: const EdgeInsets.only(bottom: 5),
             child: ListTile(
+              dense: true,
+              visualDensity: const VisualDensity(vertical: -2),
               leading: Icon(Icons.schedule, color: Theme.of(context).colorScheme.primary),
               title: Row(
                 children: [
@@ -701,6 +687,35 @@ class _MoathniHomeState extends State<MoathniHome> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        Card(
+          child: SwitchListTile(
+            secondary: const Icon(Icons.notifications_off),
+            title: Text(tr('وضع صامت', 'Silent mode')),
+            subtitle: Text(tr('كتم جميع التنبيهات: الأذان والصيام',
+                'Mute all adhan and fasting alerts')),
+            value: AdhanAndFastingService.muted,
+            onChanged: (val) async {
+              await AdhanAndFastingService.setMuted(val);
+              setState(() => _isPlayingAdhan = false);
+              _recalculateTimesAndSchedules();
+            },
+          ),
+        ),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.volume_up),
+            title: Text(tx('تجربة صوت الأذان')),
+            trailing: Icon(_isPlayingAdhan ? Icons.stop : Icons.play_arrow),
+            onTap: () async {
+              if (_isPlayingAdhan) {
+                await AdhanAndFastingService.stopAdhan();
+              } else {
+                await AdhanAndFastingService.playAdhanPreview();
+              }
+              setState(() => _isPlayingAdhan = !_isPlayingAdhan);
+            },
+          ),
+        ),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -1039,4 +1054,29 @@ class _MoathniHomeState extends State<MoathniHome> {
       ],
     );
   }
+}
+
+/// مسجد خافت للزينة خلف مربع الصلاة القادمة
+class MosquePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final paint = Paint()..color = const Color(0x29D4AF37);
+    canvas.drawRect(Rect.fromLTRB(w * .18, h * .72, w * .82, h), paint);
+    canvas.drawArc(Rect.fromLTRB(w * .3, h * .36, w * .7, h * 1.08),
+        3.1416, 3.1416, true, paint);
+    for (final x in [w * .07, w * .89]) {
+      canvas.drawRect(Rect.fromLTWH(x, h * .42, w * .04, h * .58), paint);
+      canvas.drawPath(
+          Path()
+            ..moveTo(x - 3, h * .42)
+            ..lineTo(x + w * .02, h * .22)
+            ..lineTo(x + w * .04 + 3, h * .42)
+            ..close(),
+          paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
