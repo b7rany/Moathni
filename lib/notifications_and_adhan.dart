@@ -113,7 +113,7 @@ class AdhanAndFastingService {
         final name = tx(names[i]);
         await _scheduleNotification(
           id: id,
-          title: tx('مؤذني'),
+          title: tx('موذني'),
           body: tr('حان الآن وقت $name', 'It is time: $name'),
           scheduledTime: days[day][i],
           isAdhan: true,
