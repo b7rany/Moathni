@@ -628,7 +628,7 @@ class _MoathniHomeState extends State<MoathniHome> {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFD4AF37).withValues(alpha: 0.2),
+                        color: const Color(0xFFD4AF37).withOpacity(0.2),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
@@ -725,7 +725,7 @@ class _MoathniHomeState extends State<MoathniHome> {
         const SizedBox(height: 12),
         Card(
           color: (isTomorrowWhite || isTomorrowMonThu)
-              ? const Color(0xFFD4AF37).withValues(alpha: 0.18)
+              ? const Color(0xFFD4AF37).withOpacity(0.18)
               : null,
           child: ListTile(
             leading: Icon(Icons.nights_stay, color: Theme.of(context).colorScheme.primary),
@@ -875,7 +875,7 @@ class _MoathniHomeState extends State<MoathniHome> {
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
-                  initialValue: _selectedMethodKey,
+                  value: _selectedMethodKey,
                   isExpanded: true,
                   decoration: const InputDecoration(
                     border: OutlineInputBorder(),
