@@ -44,6 +44,7 @@ String tr(String ar, String en) => appSettings.isEn ? en : ar;
 String tx(String ar) => appSettings.isEn ? (_en[ar] ?? ar) : ar;
 
 const Map<String, String> _en = {
+  'تنبيه': 'Alerts',
   'مؤذني': "Moathni",
   'الصلاة': "Prayer",
   'القبلة': "Qibla",
