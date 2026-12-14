@@ -9,73 +9,60 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.24.5'
           channel: 'stable'
 
-      - name: Generate Android project if missing
+      - name: Prepare adhan sound and fresh Android project
         run: |
-          if [ ! -d "android" ]; then
-            flutter create . --platforms android --org com.moathni.app --project-name moathni
+          mkdir -p assets
+          if [ ! -f assets/adhan.mp3 ]; then
+            cp android/app/src/main/res/raw/adhan.mp3 assets/adhan.mp3
           fi
+          rm -rf android
+          flutter create . --platforms android --org com.moathni.app --project-name moathni
+          mkdir -p android/app/src/main/res/raw
+          cp assets/adhan.mp3 android/app/src/main/res/raw/adhan.mp3
+          echo '<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/adhan" />' > android/app/src/main/res/raw/keep.xml
 
-      - name: Copy adhan.mp3 to Android raw resources if present
-        run: |
-          if [ -f "assets/adhan.mp3" ]; then
-            mkdir -p android/app/src/main/res/raw
-            cp assets/adhan.mp3 android/app/src/main/res/raw/adhan.mp3
-            echo "Copied assets/adhan.mp3 to android/app/src/main/res/raw/adhan.mp3"
-          else
-            echo "Warning: assets/adhan.mp3 not found; notifications will use default sound."
-          fi
-
-      - name: Configure app label and permissions
+      - name: Configure manifest and Gradle
         run: |
           python3 - << 'EOF'
           path = "android/app/src/main/AndroidManifest.xml"
-          with open(path, "r", encoding="utf-8") as f:
-              content = f.read()
+          s = open(path, encoding="utf-8").read()
+          s = s.replace('android:label="moathni"', 'android:label="مؤذني"')
+          names = ["INTERNET", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION",
+                   "POST_NOTIFICATIONS", "SCHEDULE_EXACT_ALARM",
+                   "RECEIVE_BOOT_COMPLETED", "VIBRATE"]
+          perms = "".join(f'    <uses-permission android:name="android.permission.{n}" />\n' for n in names)
+          s = s.replace("<application", perms + "    <application", 1)
+          p = "com.dexterous.flutterlocalnotifications."
+          receivers = f'''    <receiver android:exported="false" android:name="{p}ScheduledNotificationReceiver" />
+                  <receiver android:exported="false" android:name="{p}ScheduledNotificationBootReceiver">
+                      <intent-filter>
+                          <action android:name="android.intent.action.BOOT_COMPLETED" />
+                          <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                      </intent-filter>
+                  </receiver>
+              </application>'''
+          s = s.replace("</application>", receivers, 1)
+          open(path, "w", encoding="utf-8").write(s)
 
-          content = content.replace('android:label="moathni"', 'android:label="مؤذني"')
-          content = content.replace('android:label="Moathni"', 'android:label="مؤذني"')
-
-          perms = [
-              '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
-              '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
-              '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
-              '<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />',
-              '<uses-permission android:name="android.permission.VIBRATE" />'
-          ]
-          for p in perms:
-              if p not in content:
-                  content = content.replace('<manifest', '<manifest\n    ' + p, 1)
-
-          with open(path, "w", encoding="utf-8") as f:
-              f.write(content)
+          with open("android/app/build.gradle", "a") as f:
+              f.write("\nandroid {\n    compileOptions {\n        coreLibraryDesugaringEnabled true\n    }\n}\n"
+                      "dependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'\n}\n")
           EOF
 
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Build release APK
-        run: flutter build apk --release
-
-      - name: Rename APK to Moathni.apk
-        run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/Moathni.apk
-
-      - name: Upload Moathni.apk artifact
-        uses: actions/upload-artifact@v4
+      - run: flutter pub get
+      - run: flutter build apk --release
+      - run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/Moathni.apk
+      - uses: actions/upload-artifact@v4
         with:
           name: Moathni
           path: build/app/outputs/flutter-apk/Moathni.apk
