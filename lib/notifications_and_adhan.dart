@@ -1,4 +1,5 @@
 import 'app_settings.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'arabic_format.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -7,7 +8,22 @@ import 'package:hijri/hijri_calendar.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+@pragma('vm:entry-point')
+void onNotificationAction(NotificationResponse response) {}
+
 class AdhanAndFastingService {
+  static bool muted = false;
+
+  static Future<void> setMuted(bool value) async {
+    muted = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('mute_all', value);
+    if (value) {
+      await stopAdhan();
+      await _notificationsPlugin.cancelAll();
+    }
+  }
+
   static final FlutterLocalNotificationsPlugin _notificationsPlugin =
       FlutterLocalNotificationsPlugin();
   static final AudioPlayer _audioPlayer = AudioPlayer();
@@ -23,7 +39,12 @@ class AdhanAndFastingService {
         AndroidInitializationSettings('@mipmap/ic_launcher');
     const initSettings = InitializationSettings(android: androidSettings);
 
-    await _notificationsPlugin.initialize(initSettings);
+    await _notificationsPlugin.initialize(
+      initSettings,
+      onDidReceiveBackgroundNotificationResponse: onNotificationAction,
+    );
+    muted =
+        (await SharedPreferences.getInstance()).getBool('mute_all') ?? false;
 
     final androidPlugin =
         _notificationsPlugin.resolvePlatformSpecificImplementation<
@@ -72,36 +93,30 @@ class AdhanAndFastingService {
     _isPlayingAdhan = false;
   }
 
-  static Future<void> scheduleAdjustedPrayers({
-    required DateTime fajr,
-    required DateTime dhuhr,
-    required DateTime asr,
-    required DateTime maghrib,
-    required DateTime isha,
-  }) async {
+  /// جدولة الأذان لعدة أيام حتى يعمل دون فتح التطبيق يومياً
+  static Future<void> scheduleAdjustedPrayers(
+      List<List<DateTime>> days) async {
     await _configureLocalTimeZone();
-
-    final items = [
-      {'id': 101, 'title': tx('أذان الفجر'), 'time': fajr},
-      {'id': 102, 'title': tx('أذان الظهر'), 'time': dhuhr},
-      {'id': 103, 'title': tx('أذان العصر'), 'time': asr},
-      {'id': 104, 'title': tx('أذان المغرب'), 'time': maghrib},
-      {'id': 105, 'title': tx('أذان العشاء'), 'time': isha},
+    for (var id = 101; id <= 105; id++) {
+      await _notificationsPlugin.cancel(id);
+    }
+    final names = [
+      'أذان الفجر', 'أذان الظهر', 'أذان العصر', 'أذان المغرب', 'أذان العشاء',
     ];
-
     final now = DateTime.now();
 
-    for (final item in items) {
-      final int id = item['id'] as int;
-      final DateTime time = item['time'] as DateTime;
-      await _notificationsPlugin.cancel(id);
-
-      if (time.isAfter(now)) {
+    for (var day = 0; day < days.length; day++) {
+      for (var i = 0; i < 5; i++) {
+        final id = 1000 + day * 10 + i;
+        await _notificationsPlugin.cancel(id);
+        if (muted || !days[day][i].isAfter(now)) continue;
+        final name = tx(names[i]);
         await _scheduleNotification(
           id: id,
           title: tx('مؤذني'),
-          body: tr('حان الآن وقت ${item['title']}', 'It is time: ${item['title']}'),
-          scheduledTime: time,
+          body: tr('حان الآن وقت $name', 'It is time: $name'),
+          scheduledTime: days[day][i],
+          isAdhan: true,
         );
       }
     }
@@ -115,6 +130,7 @@ class AdhanAndFastingService {
     await _configureLocalTimeZone();
     await _notificationsPlugin.cancel(201);
     await _notificationsPlugin.cancel(202);
+    if (muted) return;
 
     final now = DateTime.now();
 
@@ -163,28 +179,50 @@ class AdhanAndFastingService {
     required String title,
     required String body,
     required DateTime scheduledTime,
+    bool isAdhan = false,
   }) async {
-    const androidDetails = AndroidNotificationDetails(
-      'moathni_channel_id',
-      'تنبيهات مؤذني',
-      channelDescription: 'تنبيهات أوقات الصلاة والصيام',
-      importance: Importance.max,
-      priority: Priority.high,
-      sound: RawResourceAndroidNotificationSound('adhan'),
-      playSound: true,
+    final details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        isAdhan ? 'moathni_adhan_v2' : 'moathni_fasting_v2',
+        isAdhan ? 'الأذان' : 'تنبيهات الصيام',
+        importance: Importance.max,
+        priority: Priority.max,
+        category: AndroidNotificationCategory.alarm,
+        visibility: NotificationVisibility.public,
+        audioAttributesUsage: isAdhan
+            ? AudioAttributesUsage.alarm
+            : AudioAttributesUsage.notification,
+        sound: isAdhan
+            ? const RawResourceAndroidNotificationSound('adhan')
+            : null,
+        playSound: true,
+        actions: [
+          AndroidNotificationAction(
+            'dismiss',
+            isAdhan ? tr('إيقاف الأذان', 'Stop adhan') : tr('تجاهل', 'Dismiss'),
+            cancelNotification: true,
+          ),
+        ],
+      ),
     );
 
-    const details = NotificationDetails(android: androidDetails);
+    Future<void> schedule(AndroidScheduleMode mode) =>
+        _notificationsPlugin.zonedSchedule(
+          id,
+          title,
+          body,
+          tz.TZDateTime.from(scheduledTime, tz.local),
+          details,
+          androidScheduleMode: mode,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+        );
 
-    await _notificationsPlugin.zonedSchedule(
-      id,
-      title,
-      body,
-      tz.TZDateTime.from(scheduledTime, tz.local),
-      details,
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
-    );
+    try {
+      await schedule(AndroidScheduleMode.exactAllowWhileIdle);
+    } catch (_) {
+      // عند عدم منح صلاحية المنبهات الدقيقة
+      await schedule(AndroidScheduleMode.inexactAllowWhileIdle);
+    }
   }
 }
