@@ -547,6 +547,11 @@ class _MoathniHomeState extends State<MoathniHome> {
       {'name': 'العشاء', 'time': _ishaTime!, 'offset': _prayerOffsets['isha'] ?? 0},
     ];
 
+    // أقرب صلاة (الشروق ليس صلاة، فنميّز الظهر بدلاً منه)
+    final highlighted =
+        _nextPrayerName == 'الشروق' ? 'الظهر' : _nextPrayerName;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return ListView(
       padding: const EdgeInsets.all(10),
       children: [
@@ -578,7 +583,7 @@ class _MoathniHomeState extends State<MoathniHome> {
               ),
               const SizedBox(height: 4),
               Text(
-                '${arabicDigits(hijri.hDay)} ${hijriMonthName(hijri.hMonth)} ${arabicDigits(hijri.hYear)} ${tr('هـ', 'AH')}  |  $miladiText ${tr('م', '')}',
+                '${arabicDigits(hijri.hDay)} ${hijriMonthName(hijri.hMonth)} ${arabicDigits(hijri.hYear)} ${tr('هـ', 'AH')}\n$miladiText ${tr('م', '')}',
                 style: const TextStyle(color: Colors.white, fontSize: 14),
                 textAlign: TextAlign.center,
               ),
@@ -602,9 +607,22 @@ class _MoathniHomeState extends State<MoathniHome> {
           ),
         ),
         const SizedBox(height: 8),
-        ...rows.map((row) {
+        ...rows.asMap().entries.map((entry) {
+          final row = entry.value;
+          final isNext = row['name'] == highlighted;
+          final shade = entry.key.isOdd
+              ? (isDark ? const Color(0xFF2A3A32) : const Color(0xFFD5E5DC))
+              : (isDark ? const Color(0xFF1B241F) : const Color(0xFFF0F6F2));
           final int offset = row['offset'] as int;
           return Card(
+            color: isNext ? const Color(0x552F80ED) : shade,
+            elevation: isNext ? 0 : 1,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: isNext
+                  ? const BorderSide(color: Color(0xFF2F80ED), width: 2)
+                  : BorderSide.none,
+            ),
             margin: const EdgeInsets.only(bottom: 5),
             child: ListTile(
               dense: true,
@@ -614,7 +632,7 @@ class _MoathniHomeState extends State<MoathniHome> {
                 children: [
                   Text(
                     tx(row['name'] as String),
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 19),
                   ),
                   if (offset != 0) ...[
                     const SizedBox(width: 8),
@@ -642,7 +660,7 @@ class _MoathniHomeState extends State<MoathniHome> {
               trailing: Text(
                 arabicTime(row['time'] as DateTime),
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: 19,
                   fontWeight: FontWeight.bold,
                   color: Theme.of(context).colorScheme.primary,
                 ),
