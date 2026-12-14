@@ -133,8 +133,8 @@ class _QiblaScreenState extends State<QiblaScreen> {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: isAligned
-                          ? const Color(0xFF1B7A43).withValues(alpha: 0.08)
-                          : const Color(0xFF0D3B2E).withValues(alpha: 0.04),
+                          ? const Color(0xFF1B7A43).withOpacity(0.08)
+                          : const Color(0xFF0D3B2E).withOpacity(0.04),
                       border: Border.all(
                         color: activeColor,
                         width: isAligned ? 7 : 4,
