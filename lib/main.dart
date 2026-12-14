@@ -471,7 +471,7 @@ class _MoathniHomeState extends State<MoathniHome> {
 ),
             const SizedBox(width: 8),
             Text(
-              tx('مؤذني'),
+              tx('موذني'),
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 22),
             ),
           ],
