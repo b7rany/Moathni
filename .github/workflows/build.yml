@@ -22,53 +22,80 @@ jobs:
       - name: Prepare adhan sound and fresh Android project
         run: |
           mkdir -p assets
-          if [ ! -f assets/adhan.mp3 ]; then
-            cp android/app/src/main/res/raw/adhan.mp3 assets/adhan.mp3
-          fi
+          if [ ! -f assets/adhan.mp3 ]; then cp android/app/src/main/res/raw/adhan.mp3 assets/adhan.mp3; fi
           rm -rf android
           flutter create . --platforms android --org com.moathni.app --project-name moathni
           mkdir -p android/app/src/main/res/raw
           cp assets/adhan.mp3 android/app/src/main/res/raw/adhan.mp3
           echo '<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/adhan" />' > android/app/src/main/res/raw/keep.xml
 
-      - name: Configure manifest and Gradle
+      - name: Restore Android signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          python3 - << 'EOF'
-          path = "android/app/src/main/AndroidManifest.xml"
-          s = open(path, encoding="utf-8").read()
-          s = s.replace('android:label="moathni"', 'android:label="مؤذني"')
-          names = ["INTERNET", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION",
-                   "POST_NOTIFICATIONS", "SCHEDULE_EXACT_ALARM",
-                   "RECEIVE_BOOT_COMPLETED", "VIBRATE"]
-          perms = "".join(f'    <uses-permission android:name="android.permission.{n}" />\n' for n in names)
-          s = s.replace("<application", perms + "    <application", 1)
-          p = "com.dexterous.flutterlocalnotifications."
-          receivers = f'''    <receiver android:exported="false" android:name="{p}ActionBroadcastReceiver" />
-                  <receiver android:exported="false" android:name="{p}ScheduledNotificationReceiver" />
-                  <receiver android:exported="false" android:name="{p}ScheduledNotificationBootReceiver">
-                      <intent-filter>
-                          <action android:name="android.intent.action.BOOT_COMPLETED" />
-                          <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-                      </intent-filter>
-                  </receiver>
-              </application>'''
-          s = s.replace("</application>", receivers, 1)
-          open(path, "w", encoding="utf-8").write(s)
+          if [ -z "$KEYSTORE_BASE64" ]; then echo 'Missing KEYSTORE_BASE64 secret'; exit 1; fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/moathni-release.p12
+          test -s android/app/moathni-release.p12
 
-          with open("android/app/build.gradle", "a") as f:
-              f.write("\nandroid {\n    compileOptions {\n        coreLibraryDesugaringEnabled true\n    }\n}\n"
-                      "dependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4'\n}\n")
-          EOF
+      - name: Configure manifest and Gradle signing
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          p = Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text(encoding='utf-8')
+          s = s.replace('android:label="moathni"', 'android:label="موذني"')
+          s = s.replace('android:label="Flutter"', 'android:label="موذني"')
+          names = ['INTERNET','ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','POST_NOTIFICATIONS','SCHEDULE_EXACT_ALARM','RECEIVE_BOOT_COMPLETED','VIBRATE']
+          if 'android.permission.INTERNET' not in s:
+              perms = ''.join('    <uses-permission android:name="android.permission.%s" />\n' % n for n in names)
+              s = s.replace('<application', perms + '    <application', 1)
+          receiver_lines = [
+            '    <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver" />',
+            '    <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />',
+            '    <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">',
+            '      <intent-filter>',
+            '        <action android:name="android.intent.action.BOOT_COMPLETED" />',
+            '        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />',
+            '      </intent-filter>',
+            '    </receiver>'
+          ]
+          if 'ScheduledNotificationBootReceiver' not in s:
+              s = s.replace('</application>', '\n'.join(receiver_lines) + '\n  </application>', 1)
+          p.write_text(s, encoding='utf-8')
+          gradle = Path('android/app/build.gradle')
+          g = gradle.read_text(encoding='utf-8')
+          signing = '''
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file("moathni-release.p12")
+                      storePassword System.getenv("KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword System.getenv("KEY_PASSWORD") ?: System.getenv("KEYSTORE_PASSWORD")
+                      storeType "pkcs12"
+                  }
+              }
+              buildTypes { release { signingConfig signingConfigs.release } }
+              compileOptions { coreLibraryDesugaringEnabled true }
+          }
+          dependencies { coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.4' }
+          '''
+          if 'signingConfigs' not in g:
+              gradle.write_text(g + '\n' + signing, encoding='utf-8')
+          PYCODE
 
       - name: App icon
         run: |
           command -v convert || sudo apt-get install -y imagemagick
           for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
             d=android/app/src/main/res/mipmap-${pair%:*}
-            mkdir -p $d
-            convert assets/icon.png -resize ${pair#*:}x${pair#*:} $d/ic_launcher.png
+            mkdir -p "$d"
+            convert assets/icon.png -resize ${pair#*:}x${pair#*:} "$d/ic_launcher.png"
           done
-
       - run: flutter pub get
       - run: flutter build apk --release
       - run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/Moathni.apk
