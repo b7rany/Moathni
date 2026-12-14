@@ -455,9 +455,19 @@ class _MoathniHomeState extends State<MoathniHome> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          tx('مؤذني'),
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ClipRRect(
+  borderRadius: BorderRadius.circular(8),
+  child: Image.asset('assets/icon.png', width: 34, height: 34),
+),
+            const SizedBox(width: 8),
+            Text(
+              tx('مؤذني'),
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 22),
+            ),
+          ],
         ),
         centerTitle: true,
         actions: [
@@ -1006,6 +1016,11 @@ class _MoathniHomeState extends State<MoathniHome> {
         Center(
           child: Column(
             children: [
+              ClipRRect(
+  borderRadius: BorderRadius.circular(18),
+  child: Image.asset('assets/icon.png', width: 80, height: 80),
+),
+              const SizedBox(height: 10),
               Text(tx('تصميم وبرمجة'), style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant)),
               SizedBox(height: 4),
               Text(
