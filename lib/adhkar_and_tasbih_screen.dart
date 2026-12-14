@@ -185,11 +185,7 @@ class _AdhkarAndTasbihScreenState extends State<AdhkarAndTasbihScreen>
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('dhikr_${item.id}', nextVal);
 
-    if (nextVal == 0) {
-      HapticFeedback.mediumImpact();
-    } else {
-      HapticFeedback.selectionClick();
-    }
+    HapticFeedback.vibrate();
 
     setState(() {
       map[item.id] = nextVal;
@@ -236,11 +232,7 @@ class _AdhkarAndTasbihScreenState extends State<AdhkarAndTasbihScreen>
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('tasbih_count', next);
 
-    if (_tasbihTarget > 0 && next % _tasbihTarget == 0) {
-      HapticFeedback.mediumImpact();
-    } else {
-      HapticFeedback.lightImpact();
-    }
+    HapticFeedback.vibrate();
 
     setState(() {
       _tasbihCount = next;
@@ -455,11 +447,11 @@ class _AdhkarAndTasbihScreenState extends State<AdhkarAndTasbihScreen>
         : 0.0;
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(10),
       children: [
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -473,6 +465,7 @@ class _AdhkarAndTasbihScreenState extends State<AdhkarAndTasbihScreen>
                   isExpanded: true,
                   decoration: const InputDecoration(
                     border: OutlineInputBorder(),
+                    isDense: true,
                   ),
                   items: List.generate(
                     _tasbihPhrases.length,
@@ -487,7 +480,7 @@ class _AdhkarAndTasbihScreenState extends State<AdhkarAndTasbihScreen>
                     }
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 6),
                 Text(
                   tx('هدف الدورة'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
@@ -508,9 +501,9 @@ class _AdhkarAndTasbihScreenState extends State<AdhkarAndTasbihScreen>
             ),
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 8),
         Container(
-          padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
           decoration: BoxDecoration(
             color: const Color(0xFF0D3B2E),
             borderRadius: BorderRadius.circular(24),
@@ -521,22 +514,22 @@ class _AdhkarAndTasbihScreenState extends State<AdhkarAndTasbihScreen>
                 currentPhrase,
                 style: const TextStyle(
                   color: Color(0xFFD4AF37),
-                  fontSize: 22,
+                  fontSize: 19,
                   fontWeight: FontWeight.bold,
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 8),
               SizedBox(
-                width: 150,
-                height: 150,
+                width: 112,
+                height: 112,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
                     if (_tasbihTarget > 0)
                       SizedBox(
-                        width: 150,
-                        height: 150,
+                        width: 112,
+                        height: 112,
                         child: CircularProgressIndicator(
                           value: progress,
                           strokeWidth: 8,
@@ -550,7 +543,7 @@ class _AdhkarAndTasbihScreenState extends State<AdhkarAndTasbihScreen>
                       arabicDigits(_tasbihCount),
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 38,
+                        fontSize: 32,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -564,14 +557,14 @@ class _AdhkarAndTasbihScreenState extends State<AdhkarAndTasbihScreen>
                   style: const TextStyle(color: Colors.white70, fontSize: 13),
                 ),
               ],
-              const SizedBox(height: 22),
+              const SizedBox(height: 10),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Expanded(
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
                       ),
                       onPressed: _incrementTasbih,
                       icon: const Icon(Icons.add_circle_outline, size: 24),
@@ -590,7 +583,7 @@ class _AdhkarAndTasbihScreenState extends State<AdhkarAndTasbihScreen>
                       foregroundColor: Colors.white,
                       side: const BorderSide(color: Colors.white54),
                       padding: const EdgeInsets.symmetric(
-                        vertical: 14,
+                        vertical: 10,
                         horizontal: 14,
                       ),
                     ),
