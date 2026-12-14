@@ -43,7 +43,8 @@ jobs:
           perms = "".join(f'    <uses-permission android:name="android.permission.{n}" />\n' for n in names)
           s = s.replace("<application", perms + "    <application", 1)
           p = "com.dexterous.flutterlocalnotifications."
-          receivers = f'''    <receiver android:exported="false" android:name="{p}ScheduledNotificationReceiver" />
+          receivers = f'''    <receiver android:exported="false" android:name="{p}ActionBroadcastReceiver" />
+                  <receiver android:exported="false" android:name="{p}ScheduledNotificationReceiver" />
                   <receiver android:exported="false" android:name="{p}ScheduledNotificationBootReceiver">
                       <intent-filter>
                           <action android:name="android.intent.action.BOOT_COMPLETED" />
