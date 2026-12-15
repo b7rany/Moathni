@@ -8,6 +8,23 @@ import 'package:hijri/hijri_calendar.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+/// خيار أذان. الـ id هو اسم الملف بدون .mp3 (حروف إنجليزية صغيرة وأرقام و _ فقط)
+/// الملف يوضع في assets/ ويُنسخ تلقائياً إلى res/raw عند البناء.
+class AdhanOption {
+  final String id;
+  final String ar;
+  final String en;
+  const AdhanOption(this.id, this.ar, this.en);
+  String get name => tr(ar, en);
+}
+
+const List<AdhanOption> adhanOptions = [
+  AdhanOption('adhan', 'الأذان الأول', 'Adhan 1'),
+  // لإضافة أذان جديد: ضع الملف assets/adhan_2.mp3 ثم أزل علامة التعليق:
+  // AdhanOption('adhan_2', 'الأذان الثاني', 'Adhan 2'),
+  // AdhanOption('adhan_3', 'الأذان الثالث', 'Adhan 3'),
+];
+
 @pragma('vm:entry-point')
 void onNotificationAction(NotificationResponse response) {}
 
@@ -28,6 +45,12 @@ class AdhanAndFastingService {
       FlutterLocalNotificationsPlugin();
   static final AudioPlayer _audioPlayer = AudioPlayer();
   static bool _isPlayingAdhan = false;
+  static String? lastError;
+
+  static AdhanOption get selectedAdhan => adhanOptions.firstWhere(
+        (o) => o.id == appSettings.adhanId,
+        orElse: () => adhanOptions.first,
+      );
 
   static bool get isPlayingAdhan => _isPlayingAdhan;
 
@@ -49,8 +72,11 @@ class AdhanAndFastingService {
     final androidPlugin =
         _notificationsPlugin.resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin>();
+    // قنوات قديمة بصوت ثابت لا يمكن تغييره، نحذفها لتُنشأ قناة جديدة
+    await androidPlugin?.deleteNotificationChannel('moathni_adhan_v2');
     await androidPlugin?.requestNotificationsPermission();
     await androidPlugin?.requestExactAlarmsPermission();
+    _audioPlayer.onPlayerComplete.listen((_) => _isPlayingAdhan = false);
   }
 
   static Future<void> _configureLocalTimeZone() async {
@@ -75,14 +101,11 @@ class AdhanAndFastingService {
     return HijriCalendar.fromDate(shiftedDate);
   }
 
-  static Future<void> playAdhanPreview() async {
+  static Future<void> playAdhanPreview([String? id]) async {
     try {
       await _audioPlayer.stop();
-      await _audioPlayer.play(AssetSource('adhan.mp3'));
+      await _audioPlayer.play(AssetSource('${id ?? selectedAdhan.id}.mp3'));
       _isPlayingAdhan = true;
-      _audioPlayer.onPlayerComplete.listen((_) {
-        _isPlayingAdhan = false;
-      });
     } catch (_) {
       _isPlayingAdhan = false;
     }
@@ -111,13 +134,17 @@ class AdhanAndFastingService {
         await _notificationsPlugin.cancel(id);
         if (muted || !days[day][i].isAfter(now)) continue;
         final name = tx(names[i]);
-        await _scheduleNotification(
-          id: id,
-          title: tx('موذني'),
-          body: tr('حان الآن وقت $name', 'It is time: $name'),
-          scheduledTime: days[day][i],
-          isAdhan: true,
-        );
+        try {
+          await _scheduleNotification(
+            id: id,
+            title: tx('موذني'),
+            body: tr('حان الآن وقت $name', 'It is time: $name'),
+            scheduledTime: days[day][i],
+            isAdhan: true,
+          );
+        } catch (e) {
+          lastError = e.toString();
+        }
       }
     }
   }
@@ -181,10 +208,12 @@ class AdhanAndFastingService {
     required DateTime scheduledTime,
     bool isAdhan = false,
   }) async {
+    final adhanId = selectedAdhan.id;
     final details = NotificationDetails(
       android: AndroidNotificationDetails(
-        isAdhan ? 'moathni_adhan_v2' : 'moathni_fasting_v2',
+        isAdhan ? 'moathni_adhan_v3_$adhanId' : 'moathni_fasting_v2',
         isAdhan ? 'الأذان' : 'تنبيهات الصيام',
+        channelDescription: isAdhan ? 'تنبيهات أوقات الأذان' : 'تذكيرات الصيام',
         importance: Importance.max,
         priority: Priority.max,
         category: AndroidNotificationCategory.alarm,
@@ -193,7 +222,7 @@ class AdhanAndFastingService {
             ? AudioAttributesUsage.alarm
             : AudioAttributesUsage.notification,
         sound: isAdhan
-            ? const RawResourceAndroidNotificationSound('adhan')
+            ? RawResourceAndroidNotificationSound(adhanId)
             : null,
         playSound: true,
         actions: [
@@ -225,4 +254,24 @@ class AdhanAndFastingService {
       await schedule(AndroidScheduleMode.inexactAllowWhileIdle);
     }
   }
+
+  /// إشعار تجريبي بعد ١٠ ثوانٍ لاختبار مسار الجدولة نفسه. يرجع نص الخطأ إن وجد.
+  static Future<String?> scheduleTestAdhan() async {
+    try {
+      await _configureLocalTimeZone();
+      await _scheduleNotification(
+        id: 999,
+        title: tx('موذني'),
+        body: tr('تجربة إشعار الأذان', 'Adhan notification test'),
+        scheduledTime: DateTime.now().add(const Duration(seconds: 10)),
+        isAdhan: true,
+      );
+      return null;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  static Future<int> pendingCount() async =>
+      (await _notificationsPlugin.pendingNotificationRequests()).length;
 }
