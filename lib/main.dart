@@ -736,6 +736,64 @@ class _MoathniHomeState extends State<MoathniHome> {
         ),
         Card(
           child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                  child: Text(
+                    tr('صوت الأذان', 'Adhan sound'),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.bold, fontSize: 16),
+                  ),
+                ),
+                for (final o in adhanOptions)
+                  RadioListTile<String>(
+                    value: o.id,
+                    groupValue: AdhanAndFastingService.selectedAdhan.id,
+                    onChanged: (v) async {
+                      if (v == null) return;
+                      await AdhanAndFastingService.stopAdhan();
+                      await appSettings.setAdhan(v);
+                      if (mounted) setState(() => _isPlayingAdhan = false);
+                    },
+                    title: Text(o.name),
+                    secondary: IconButton(
+                      icon: const Icon(Icons.play_arrow),
+                      onPressed: () async {
+                        await AdhanAndFastingService.playAdhanPreview(o.id);
+                        if (mounted) setState(() => _isPlayingAdhan = true);
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.notifications_active),
+            title: Text(tr('تجربة إشعار الأذان بعد ١٠ ثوانٍ',
+                'Test adhan notification in 10 seconds')),
+            subtitle: Text(tr('اتركه يعمل دون إغلاق التطبيق للتأكد من وصول الإشعار',
+                'Verifies that scheduled notifications work')),
+            onTap: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              final err = await AdhanAndFastingService.scheduleTestAdhan();
+              final n = await AdhanAndFastingService.pendingCount();
+              messenger.showSnackBar(SnackBar(
+                content: Text(err == null
+                    ? tr('تمت الجدولة ✓ (المجدول الآن: $n). سيصل الإشعار بعد قليل.',
+                        'Scheduled ✓ (pending: $n).')
+                    : tr('فشلت الجدولة: $err', 'Scheduling failed: $err')),
+                duration: const Duration(seconds: 8),
+              ));
+            },
+          ),
+        ),
+        Card(
+          child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
