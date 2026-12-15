@@ -24,5 +24,4 @@ dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/adhan.mp3
-    - assets/icon.png
+    - assets/
