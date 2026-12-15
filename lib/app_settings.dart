@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class AppSettings extends ChangeNotifier with WidgetsBindingObserver {
   String theme = 'system'; // system | light | dark
   String lang = 'system'; // system | ar | en
+  String adhanId = 'adhan'; // اسم ملف الأذان المختار بدون الامتداد
 
   bool get isEn => lang == 'system'
       ? WidgetsBinding.instance.platformDispatcher.locale.languageCode != 'ar'
@@ -20,6 +21,7 @@ class AppSettings extends ChangeNotifier with WidgetsBindingObserver {
     final p = await SharedPreferences.getInstance();
     theme = p.getString('app_theme') ?? 'system';
     lang = p.getString('app_lang') ?? 'system';
+    adhanId = p.getString('adhan_id') ?? 'adhan';
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -30,6 +32,13 @@ class AppSettings extends ChangeNotifier with WidgetsBindingObserver {
     final p = await SharedPreferences.getInstance();
     await p.setString('app_theme', theme);
     await p.setString('app_lang', lang);
+  }
+
+  Future<void> setAdhan(String id) async {
+    adhanId = id;
+    notifyListeners(); // يعيد جدولة التنبيهات بالأذان الجديد
+    final p = await SharedPreferences.getInstance();
+    await p.setString('adhan_id', id);
   }
 
   @override
