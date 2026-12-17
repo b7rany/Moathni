@@ -19,10 +19,9 @@ class AdhanOption {
 }
 
 const List<AdhanOption> adhanOptions = [
-  AdhanOption('adhan', 'الأذان الأول', 'Adhan 1'),
-  // لإضافة أذان جديد: ضع الملف assets/adhan_2.mp3 ثم أزل علامة التعليق:
-  // AdhanOption('adhan_2', 'الأذان الثاني', 'Adhan 2'),
-  // AdhanOption('adhan_3', 'الأذان الثالث', 'Adhan 3'),
+  AdhanOption('adhan', 'الأذان الافتراضي', 'Default adhan'),
+  AdhanOption('adhan_makkah', 'أذان المسجد الحرام – مكة', 'Grand Mosque – Makkah'),
+  AdhanOption('adhan_general', 'أذان عام (CC0)', 'General adhan (CC0)'),
 ];
 
 @pragma('vm:entry-point')
