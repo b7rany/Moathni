@@ -1010,10 +1010,63 @@ class _MoathniHomeState extends State<MoathniHome> {
     );
   }
 
+  void _showWhatsNew() {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(tr('ما الجديد في موذني؟', 'What is new in Moathni?')),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('${tr('الإصدار', 'Version')} $appVersion',
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 12),
+              for (final item in [
+                tr('اعتماد أذان وديع حمادي اليمني كالصوت الافتراضي.', 'Wadie Hammadi Yemeni adhan is now the default sound.'),
+                tr('إضافة اختيار ملف أذان من الاستديو للمعاينة داخل التطبيق.', 'Choose an adhan audio file from your device for in-app preview.'),
+                tr('إضافة تذكير مستقل للسحور قبل الفجر والإفطار قبل المغرب في رمضان.', 'Separate Ramadan suhoor and iftar reminders.'),
+                tr('التحكم في تفعيل تذكيري السحور والإفطار وتحديد وقت كل منهما.', 'Enable or disable each Ramadan reminder and set its lead time.'),
+                tr('إزالة تنزيل ملفات أذان إضافية أثناء البناء لتقليل أخطاء الاتصال.', 'Remove external adhan downloads during builds to reduce network failures.'),
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.check_circle_outline, size: 19),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(item)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(tr('إغلاق', 'Close')),
+          ),
+        ],
+      ),
+    );
+  }
   Widget _buildSettingsTab() {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.new_releases_outlined),
+            title: Text(tr('ما الجديد في الإصدار $appVersion؟', 'What is new in version $appVersion?')),
+            subtitle: Text(tr('عرض المزايا والتحديثات الأخيرة', 'View the latest features and updates')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _showWhatsNew,
+          ),
+        ),
+        const SizedBox(height: 14),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -1266,7 +1319,7 @@ class _MoathniHomeState extends State<MoathniHome> {
               ),
               SizedBox(height: 4),
               Text(
-                tx('الاصدار V 1.0.0'),
+                '${tr('الإصدار V ', 'Version ')}$appVersion',
                 style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ],
