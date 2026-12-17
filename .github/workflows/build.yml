@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
+  pull_request:
+    branches: [ main ]
 
 jobs:
   build:
@@ -19,15 +21,15 @@ jobs:
           flutter-version: '3.27.4'
           channel: 'stable'
 
-      - name: Prepare adhan sound and fresh Android project
+      - name: Prepare bundled Wadie adhan and fresh Android project
         run: |
-          mkdir -p assets
-          if [ ! -f assets/adhan.mp3 ]; then cp android/app/src/main/res/raw/adhan.mp3 assets/adhan.mp3; fi
+          set -euo pipefail
+          test -s assets/adhan_wadie.mp3
           rm -rf android
           flutter create . --platforms android --org com.moathni.app --project-name moathni
           mkdir -p android/app/src/main/res/raw
-          cp assets/adhan*.mp3 android/app/src/main/res/raw/
-          echo '<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/adhan" />' > android/app/src/main/res/raw/keep.xml
+          cp assets/adhan_wadie.mp3 android/app/src/main/res/raw/adhan_wadie.mp3
+          echo '<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/adhan_wadie" />' > android/app/src/main/res/raw/keep.xml
 
       - name: Restore Android signing key
         env:

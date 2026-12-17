@@ -19,10 +19,7 @@ class AdhanOption {
 }
 
 const List<AdhanOption> adhanOptions = [
-  AdhanOption('adhan', 'الأذان الأول', 'Adhan 1'),
-  // لإضافة أذان جديد: ضع الملف assets/adhan_2.mp3 ثم أزل علامة التعليق:
-  // AdhanOption('adhan_2', 'الأذان الثاني', 'Adhan 2'),
-  // AdhanOption('adhan_3', 'الأذان الثالث', 'Adhan 3'),
+  AdhanOption('adhan_wadie', 'أذان وديع حمادي اليمني (الافتراضي)', 'Wadie Hammadi – Yemen (default)'),
 ];
 
 @pragma('vm:entry-point')
@@ -104,7 +101,12 @@ class AdhanAndFastingService {
   static Future<void> playAdhanPreview([String? id]) async {
     try {
       await _audioPlayer.stop();
-      await _audioPlayer.play(AssetSource('${id ?? selectedAdhan.id}.mp3'));
+      final customPath = appSettings.customAdhanPath;
+      if (id == null && customPath != null) {
+        await _audioPlayer.play(DeviceFileSource(customPath));
+      } else {
+        await _audioPlayer.play(AssetSource('${id ?? selectedAdhan.id}.mp3'));
+      }
       _isPlayingAdhan = true;
     } catch (_) {
       _isPlayingAdhan = false;
@@ -196,6 +198,53 @@ class AdhanAndFastingService {
           body:
               tr('غداً ${arabicDigits(tomorrowHijri.hDay)} ${hijriMonthName(tomorrowHijri.hMonth)} من الأيام البيض المستحب صيامها.', 'Tomorrow ${tomorrowHijri.hDay} ${hijriMonthName(tomorrowHijri.hMonth)} is a white day.'),
           scheduledTime: reminderTimeToday,
+        );
+      }
+    }
+  }
+
+
+  /// جدولة تذكيري السحور والإفطار خلال شهر رمضان فقط.
+  /// كل عنصر في القائمة يحتوي وقت الفجر ثم وقت المغرب لذلك اليوم.
+  static Future<void> scheduleRamadanSuhoorIftar(
+    List<List<DateTime>> days, {
+    required bool suhoorEnabled,
+    required bool iftarEnabled,
+    required int suhoorLeadMinutes,
+    required int iftarLeadMinutes,
+    int hijriDayOffset = 0,
+  }) async {
+    await _configureLocalTimeZone();
+    for (var id = 3000; id < 3070; id++) {
+      await _notificationsPlugin.cancel(id);
+    }
+    if (muted) return;
+
+    final now = DateTime.now();
+    for (var day = 0; day < days.length; day++) {
+      if (days[day].length < 2) continue;
+      final fajr = days[day][0];
+      final maghrib = days[day][1];
+      final hijri = adjustedHijriForDate(fajr, hijriDayOffset: hijriDayOffset);
+      if (hijri.hMonth != 9) continue;
+
+      final suhoorTime = fajr.subtract(Duration(minutes: suhoorLeadMinutes));
+      final iftarTime = maghrib.subtract(Duration(minutes: iftarLeadMinutes));
+
+      if (suhoorEnabled && suhoorTime.isAfter(now)) {
+        await _scheduleNotification(
+          id: 3000 + day * 2,
+          title: tx('موعد السحور'),
+          body: tr('اقترب موعد الإمساك، استعد للسحور.', 'Suhoor reminder: prepare before Fajr.'),
+          scheduledTime: suhoorTime,
+        );
+      }
+      if (iftarEnabled && iftarTime.isAfter(now)) {
+        await _scheduleNotification(
+          id: 3001 + day * 2,
+          title: tx('موعد الإفطار'),
+          body: tr('اقترب موعد الإفطار، تقبل الله صيامكم.', 'Iftar is approaching. May your fast be accepted.'),
+          scheduledTime: iftarTime,
         );
       }
     }

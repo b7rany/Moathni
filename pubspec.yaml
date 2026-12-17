@@ -1,7 +1,7 @@
 name: moathni
 description: تطبيق موذني لمواقيت الصلاة والقبلة والتقويم الهجري وتنبيهات الصيام
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: '>=3.2.0 <4.0.0'
@@ -20,6 +20,8 @@ dependencies:
   audioplayers: ^6.1.0
   shared_preferences: ^2.3.2
   intl: ^0.19.0
+  file_picker: ^8.1.7
+  path_provider: ^2.1.5
 
 flutter:
   uses-material-design: true

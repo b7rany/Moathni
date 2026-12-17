@@ -1,5 +1,8 @@
 import 'app_settings.dart';
 import 'dart:async';
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'arabic_format.dart';
 import 'package:adhan/adhan.dart';
 import 'package:flutter/material.dart';
@@ -89,6 +92,10 @@ class _MoathniHomeState extends State<MoathniHome> {
 
   bool _notifyMonThu = true;
   bool _notifyWhiteDays = true;
+  bool _ramadanSuhoorEnabled = true;
+  bool _ramadanIftarEnabled = true;
+  int _suhoorLeadMinutes = 30;
+  int _iftarLeadMinutes = 15;
 
   Timer? _countdownTimer;
   String _nextPrayerName = 'الفجر';
@@ -133,6 +140,43 @@ class _MoathniHomeState extends State<MoathniHome> {
     appSettings.removeListener(_recalculateTimesAndSchedules);
     _countdownTimer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _pickCustomAdhan() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.audio,
+        allowMultiple: false,
+        withData: true,
+      );
+      if (result == null || result.files.isEmpty) return;
+      final picked = result.files.single;
+      final bytes = picked.bytes;
+      if (bytes == null || bytes.isEmpty) {
+        throw Exception(tr('تعذر قراءة الملف الصوتي', 'Could not read audio file'));
+      }
+      final directory = await getApplicationDocumentsDirectory();
+      final extension = (picked.extension ?? 'mp3').toLowerCase();
+      if (!['mp3', 'm4a', 'aac', 'wav', 'ogg', 'flac'].contains(extension)) {
+        throw Exception(tr('صيغة الملف الصوتي غير مدعومة', 'Unsupported audio format'));
+      }
+      final saved = File('${directory.path}/custom_adhan.$extension');
+      await saved.writeAsBytes(bytes, flush: true);
+      await appSettings.setCustomAdhanPath(saved.path);
+      await AdhanAndFastingService.stopAdhan();
+      if (mounted) {
+        setState(() => _isPlayingAdhan = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(tr('تم حفظ صوت الأذان من الاستديو', 'Adhan audio saved from your device'))),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${tr('تعذر تحميل الأذان', 'Could not import adhan')}: $e')),
+        );
+      }
+    }
   }
 
   void _startTicker() {
@@ -192,6 +236,10 @@ class _MoathniHomeState extends State<MoathniHome> {
     _hijriDayOffset = (prefs.getInt('hijri_day_offset') ?? 0).clamp(-2, 2);
     _notifyMonThu = prefs.getBool('notify_mon_thu') ?? true;
     _notifyWhiteDays = prefs.getBool('notify_white_days') ?? true;
+    _ramadanSuhoorEnabled = prefs.getBool('ramadan_suhoor_enabled') ?? true;
+    _ramadanIftarEnabled = prefs.getBool('ramadan_iftar_enabled') ?? true;
+    _suhoorLeadMinutes = prefs.getInt('ramadan_suhoor_lead') ?? 30;
+    _iftarLeadMinutes = prefs.getInt('ramadan_iftar_lead') ?? 15;
 
     _prayerOffsets = {
       'fajr': prefs.getInt('offset_fajr') ?? 0,
@@ -388,6 +436,27 @@ class _MoathniHomeState extends State<MoathniHome> {
     AdhanAndFastingService.scheduleFastingReminders(
       notifyMonThu: _notifyMonThu,
       notifyWhiteDays: _notifyWhiteDays,
+      hijriDayOffset: _hijriDayOffset,
+    );
+
+    final ramadanDays = List.generate(35, (d) {
+      final date = now.add(Duration(days: d));
+      final t = PrayerTimes(
+        coordinates,
+        DateComponents.from(date),
+        params,
+      );
+      return [
+        t.fajr.add(Duration(minutes: _prayerOffsets['fajr'] ?? 0)),
+        t.maghrib.add(Duration(minutes: _prayerOffsets['maghrib'] ?? 0)),
+      ];
+    });
+    AdhanAndFastingService.scheduleRamadanSuhoorIftar(
+      ramadanDays,
+      suhoorEnabled: _ramadanSuhoorEnabled,
+      iftarEnabled: _ramadanIftarEnabled,
+      suhoorLeadMinutes: _suhoorLeadMinutes,
+      iftarLeadMinutes: _iftarLeadMinutes,
       hijriDayOffset: _hijriDayOffset,
     );
   }
@@ -773,6 +842,17 @@ class _MoathniHomeState extends State<MoathniHome> {
         ),
         Card(
           child: ListTile(
+            leading: const Icon(Icons.library_music_outlined),
+            title: Text(tr('اختيار أذان من الاستديو', 'Choose adhan from audio library')),
+            subtitle: Text(appSettings.customAdhanPath == null
+                ? tr('اختر ملفاً صوتياً من هاتفك لحفظه داخل التطبيق', 'Choose an audio file to store inside the app')
+                : tr('تم حفظ الملف؛ يستخدم للمعاينة داخل التطبيق. إشعارات الصلاة تستخدم صوت وديع حمادي المضمّن.', 'File saved for in-app preview. Prayer notifications continue using the bundled Wadie Hammadi sound.')),
+            trailing: const Icon(Icons.folder_open),
+            onTap: _pickCustomAdhan,
+          ),
+        ),
+        Card(
+          child: ListTile(
             leading: const Icon(Icons.notifications_active),
             title: Text(tr('تجربة إشعار الأذان بعد ١٠ ثوانٍ',
                 'Test adhan notification in 10 seconds')),
@@ -838,6 +918,72 @@ class _MoathniHomeState extends State<MoathniHome> {
           ),
         ),
         const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(tr('مواعيد السحور والإفطار في رمضان', 'Ramadan suhoor & iftar'),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(tr('تنبيه السحور', 'Suhoor reminder')),
+                  subtitle: Text(tr('قبل الفجر بـ ${_suhoorLeadMinutes} دقيقة', '${_suhoorLeadMinutes} minutes before Fajr')),
+                  value: _ramadanSuhoorEnabled,
+                  onChanged: (value) async {
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.setBool('ramadan_suhoor_enabled', value);
+                    setState(() => _ramadanSuhoorEnabled = value);
+                    _recalculateTimesAndSchedules();
+                  },
+                ),
+                DropdownButtonFormField<int>(
+                  value: _suhoorLeadMinutes,
+                  decoration: InputDecoration(labelText: tr('وقت تنبيه السحور قبل الفجر', 'Suhoor alert lead time')),
+                  items: [15, 30, 45, 60].map((v) => DropdownMenuItem(value: v, child: Text('$v ${tr('دقيقة', 'minutes')}'))).toList(),
+                  onChanged: (value) async {
+                    if (value == null) return;
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.setInt('ramadan_suhoor_lead', value);
+                    setState(() => _suhoorLeadMinutes = value);
+                    _recalculateTimesAndSchedules();
+                  },
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(tr('تنبيه الإفطار', 'Iftar reminder')),
+                  subtitle: Text(tr('قبل المغرب بـ ${_iftarLeadMinutes} دقيقة', '${_iftarLeadMinutes} minutes before Maghrib')),
+                  value: _ramadanIftarEnabled,
+                  onChanged: (value) async {
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.setBool('ramadan_iftar_enabled', value);
+                    setState(() => _ramadanIftarEnabled = value);
+                    _recalculateTimesAndSchedules();
+                  },
+                ),
+                DropdownButtonFormField<int>(
+                  value: _iftarLeadMinutes,
+                  decoration: InputDecoration(labelText: tr('وقت تنبيه الإفطار قبل المغرب', 'Iftar alert lead time')),
+                  items: [5, 10, 15, 30].map((v) => DropdownMenuItem(value: v, child: Text('$v ${tr('دقيقة', 'minutes')}'))).toList(),
+                  onChanged: (value) async {
+                    if (value == null) return;
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.setInt('ramadan_iftar_lead', value);
+                    setState(() => _iftarLeadMinutes = value);
+                    _recalculateTimesAndSchedules();
+                  },
+                ),
+                const SizedBox(height: 4),
+                Text(tr('تُجدول التنبيهات في أيام رمضان فقط، وتتجدد حسب موقعك ومواقيت الصلاة.', 'Reminders are scheduled only during Ramadan and update with your location and prayer times.'),
+                    style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
         SwitchListTile(
           title: Text(tx('تنبيه صيام الأيام البيض (١٣، ١٤، ١٥)')),
           subtitle: Text(tx('تذكير مساء اليوم السابق للأيام البيض')),
@@ -864,10 +1010,63 @@ class _MoathniHomeState extends State<MoathniHome> {
     );
   }
 
+  void _showWhatsNew() {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(tr('ما الجديد في موذني؟', 'What is new in Moathni?')),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('${tr('الإصدار', 'Version')} $appVersion',
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 12),
+              for (final item in [
+                tr('اعتماد أذان وديع حمادي اليمني كالصوت الافتراضي.', 'Wadie Hammadi Yemeni adhan is now the default sound.'),
+                tr('إضافة اختيار ملف أذان من الاستديو للمعاينة داخل التطبيق.', 'Choose an adhan audio file from your device for in-app preview.'),
+                tr('إضافة تذكير مستقل للسحور قبل الفجر والإفطار قبل المغرب في رمضان.', 'Separate Ramadan suhoor and iftar reminders.'),
+                tr('التحكم في تفعيل تذكيري السحور والإفطار وتحديد وقت كل منهما.', 'Enable or disable each Ramadan reminder and set its lead time.'),
+                tr('إزالة تنزيل ملفات أذان إضافية أثناء البناء لتقليل أخطاء الاتصال.', 'Remove external adhan downloads during builds to reduce network failures.'),
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.check_circle_outline, size: 19),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(item)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(tr('إغلاق', 'Close')),
+          ),
+        ],
+      ),
+    );
+  }
   Widget _buildSettingsTab() {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.new_releases_outlined),
+            title: Text(tr('ما الجديد في الإصدار $appVersion؟', 'What is new in version $appVersion?')),
+            subtitle: Text(tr('عرض المزايا والتحديثات الأخيرة', 'View the latest features and updates')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _showWhatsNew,
+          ),
+        ),
+        const SizedBox(height: 14),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -1120,7 +1319,7 @@ class _MoathniHomeState extends State<MoathniHome> {
               ),
               SizedBox(height: 4),
               Text(
-                tx('الاصدار V 1.0.0'),
+                '${tr('الإصدار V ', 'Version ')}$appVersion',
                 style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ],
