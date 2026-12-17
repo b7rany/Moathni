@@ -20,6 +20,7 @@ class AdhanOption {
 
 const List<AdhanOption> adhanOptions = [
   AdhanOption('adhan_wadie', 'أذان وديع حمادي اليمني (الافتراضي)', 'Wadie Hammadi – Yemen (default)'),
+];
 
 @pragma('vm:entry-point')
 void onNotificationAction(NotificationResponse response) {}
@@ -100,7 +101,12 @@ class AdhanAndFastingService {
   static Future<void> playAdhanPreview([String? id]) async {
     try {
       await _audioPlayer.stop();
-      await _audioPlayer.play(AssetSource('${id ?? selectedAdhan.id}.mp3'));
+      final customPath = appSettings.customAdhanPath;
+      if (id == null && customPath != null) {
+        await _audioPlayer.play(DeviceFileSource(customPath));
+      } else {
+        await _audioPlayer.play(AssetSource('${id ?? selectedAdhan.id}.mp3'));
+      }
       _isPlayingAdhan = true;
     } catch (_) {
       _isPlayingAdhan = false;
