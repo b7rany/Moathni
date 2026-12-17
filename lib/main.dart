@@ -1,5 +1,8 @@
 import 'app_settings.dart';
 import 'dart:async';
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'arabic_format.dart';
 import 'package:adhan/adhan.dart';
 import 'package:flutter/material.dart';
@@ -137,6 +140,43 @@ class _MoathniHomeState extends State<MoathniHome> {
     appSettings.removeListener(_recalculateTimesAndSchedules);
     _countdownTimer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _pickCustomAdhan() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.audio,
+        allowMultiple: false,
+        withData: true,
+      );
+      if (result == null || result.files.isEmpty) return;
+      final picked = result.files.single;
+      final bytes = picked.bytes;
+      if (bytes == null || bytes.isEmpty) {
+        throw Exception(tr('تعذر قراءة الملف الصوتي', 'Could not read audio file'));
+      }
+      final directory = await getApplicationDocumentsDirectory();
+      final extension = (picked.extension ?? 'mp3').toLowerCase();
+      if (!['mp3', 'm4a', 'aac', 'wav', 'ogg', 'flac'].contains(extension)) {
+        throw Exception(tr('صيغة الملف الصوتي غير مدعومة', 'Unsupported audio format'));
+      }
+      final saved = File('${directory.path}/custom_adhan.$extension');
+      await saved.writeAsBytes(bytes, flush: true);
+      await appSettings.setCustomAdhanPath(saved.path);
+      await AdhanAndFastingService.stopAdhan();
+      if (mounted) {
+        setState(() => _isPlayingAdhan = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(tr('تم حفظ صوت الأذان من الاستديو', 'Adhan audio saved from your device'))),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${tr('تعذر تحميل الأذان', 'Could not import adhan')}: $e')),
+        );
+      }
+    }
   }
 
   void _startTicker() {
@@ -798,6 +838,17 @@ class _MoathniHomeState extends State<MoathniHome> {
                   ),
               ],
             ),
+          ),
+        ),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.library_music_outlined),
+            title: Text(tr('اختيار أذان من الاستديو', 'Choose adhan from audio library')),
+            subtitle: Text(appSettings.customAdhanPath == null
+                ? tr('اختر ملفاً صوتياً من هاتفك لحفظه داخل التطبيق', 'Choose an audio file to store inside the app')
+                : tr('تم اختيار ملف صوتي من جهازك', 'A custom audio file is selected')),
+            trailing: const Icon(Icons.folder_open),
+            onTap: _pickCustomAdhan,
           ),
         ),
         Card(
