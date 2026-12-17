@@ -19,8 +19,8 @@ class AdhanOption {
 }
 
 const List<AdhanOption> adhanOptions = [
-  AdhanOption('adhan', 'الأذان الافتراضي', 'Default adhan'),
-  AdhanOption('adhan_makkah', 'أذان المسجد الحرام – مكة', 'Grand Mosque – Makkah'),
+  AdhanOption('adhan_bell', 'جرس التنبيه (افتراضي)', 'Notification bell (default)'),
+  AdhanOption('adhan', 'الأذان الحالي في التطبيق', 'Current in-app adhan'),
   AdhanOption('adhan_general', 'أذان عام (CC0)', 'General adhan (CC0)'),
 ];
 
