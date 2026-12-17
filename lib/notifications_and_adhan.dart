@@ -201,6 +201,52 @@ class AdhanAndFastingService {
     }
   }
 
+
+  /// جدولة تذكيري السحور والإفطار خلال شهر رمضان فقط.
+  /// كل عنصر في القائمة يحتوي وقت الفجر ثم وقت المغرب لذلك اليوم.
+  static Future<void> scheduleRamadanSuhoorIftar(
+    List<List<DateTime>> days, {
+    required bool suhoorEnabled,
+    required bool iftarEnabled,
+    required int suhoorLeadMinutes,
+    required int iftarLeadMinutes,
+  }) async {
+    await _configureLocalTimeZone();
+    for (var id = 3000; id < 3028; id++) {
+      await _notificationsPlugin.cancel(id);
+    }
+    if (muted) return;
+
+    final now = DateTime.now();
+    for (var day = 0; day < days.length; day++) {
+      if (days[day].length < 2) continue;
+      final fajr = days[day][0];
+      final maghrib = days[day][1];
+      final hijri = adjustedHijriForDate(fajr);
+      if (hijri.hMonth != 9) continue;
+
+      final suhoorTime = fajr.subtract(Duration(minutes: suhoorLeadMinutes));
+      final iftarTime = maghrib.subtract(Duration(minutes: iftarLeadMinutes));
+
+      if (suhoorEnabled && suhoorTime.isAfter(now)) {
+        await _scheduleNotification(
+          id: 3000 + day * 2,
+          title: tx('موعد السحور'),
+          body: tr('اقترب موعد الإمساك، استعد للسحور.', 'Suhoor reminder: prepare before Fajr.'),
+          scheduledTime: suhoorTime,
+        );
+      }
+      if (iftarEnabled && iftarTime.isAfter(now)) {
+        await _scheduleNotification(
+          id: 3001 + day * 2,
+          title: tx('موعد الإفطار'),
+          body: tr('اقترب موعد الإفطار، تقبل الله صيامكم.', 'Iftar is approaching. May your fast be accepted.'),
+          scheduledTime: iftarTime,
+        );
+      }
+    }
+  }
+
   static Future<void> _scheduleNotification({
     required int id,
     required String title,
