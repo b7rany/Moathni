@@ -19,7 +19,8 @@ class AdhanOption {
 }
 
 const List<AdhanOption> adhanOptions = [
-  AdhanOption('adhan_bell', 'جرس التنبيه (افتراضي)', 'Notification bell (default)'),
+  AdhanOption('adhan_wadie', 'أذان وديع حمادي اليمني (افتراضي)', 'Wadie Hammadi – Yemen (default)'),
+  AdhanOption('adhan_bell', 'جرس التنبيه', 'Notification bell'),
   AdhanOption('adhan', 'الأذان الحالي في التطبيق', 'Current in-app adhan'),
   AdhanOption('adhan_general', 'أذان جميل – آدم (CC0)', 'Beautiful Adhan – Adam (CC0)'),
   AdhanOption('adhan_makkah', 'أذان مكة – تسجيل 2013 (CC BY 3.0)', 'Makkah Adhan – 2013 (CC BY 3.0)'),
