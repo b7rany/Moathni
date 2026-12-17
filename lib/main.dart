@@ -89,6 +89,10 @@ class _MoathniHomeState extends State<MoathniHome> {
 
   bool _notifyMonThu = true;
   bool _notifyWhiteDays = true;
+  bool _ramadanSuhoorEnabled = true;
+  bool _ramadanIftarEnabled = true;
+  int _suhoorLeadMinutes = 30;
+  int _iftarLeadMinutes = 15;
 
   Timer? _countdownTimer;
   String _nextPrayerName = 'الفجر';
@@ -192,6 +196,10 @@ class _MoathniHomeState extends State<MoathniHome> {
     _hijriDayOffset = (prefs.getInt('hijri_day_offset') ?? 0).clamp(-2, 2);
     _notifyMonThu = prefs.getBool('notify_mon_thu') ?? true;
     _notifyWhiteDays = prefs.getBool('notify_white_days') ?? true;
+    _ramadanSuhoorEnabled = prefs.getBool('ramadan_suhoor_enabled') ?? true;
+    _ramadanIftarEnabled = prefs.getBool('ramadan_iftar_enabled') ?? true;
+    _suhoorLeadMinutes = prefs.getInt('ramadan_suhoor_lead') ?? 30;
+    _iftarLeadMinutes = prefs.getInt('ramadan_iftar_lead') ?? 15;
 
     _prayerOffsets = {
       'fajr': prefs.getInt('offset_fajr') ?? 0,
@@ -389,6 +397,26 @@ class _MoathniHomeState extends State<MoathniHome> {
       notifyMonThu: _notifyMonThu,
       notifyWhiteDays: _notifyWhiteDays,
       hijriDayOffset: _hijriDayOffset,
+    );
+
+    final ramadanDays = List.generate(14, (d) {
+      final date = now.add(Duration(days: d));
+      final t = PrayerTimes(
+        coordinates,
+        DateComponents.from(date),
+        params,
+      );
+      return [
+        t.fajr.add(Duration(minutes: _prayerOffsets['fajr'] ?? 0)),
+        t.maghrib.add(Duration(minutes: _prayerOffsets['maghrib'] ?? 0)),
+      ];
+    });
+    AdhanAndFastingService.scheduleRamadanSuhoorIftar(
+      ramadanDays,
+      suhoorEnabled: _ramadanSuhoorEnabled,
+      iftarEnabled: _ramadanIftarEnabled,
+      suhoorLeadMinutes: _suhoorLeadMinutes,
+      iftarLeadMinutes: _iftarLeadMinutes,
     );
   }
 
@@ -838,6 +866,72 @@ class _MoathniHomeState extends State<MoathniHome> {
           ),
         ),
         const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(tr('مواعيد السحور والإفطار في رمضان', 'Ramadan suhoor & iftar'),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(tr('تنبيه السحور', 'Suhoor reminder')),
+                  subtitle: Text(tr('قبل الفجر بـ ${_suhoorLeadMinutes} دقيقة', '${_suhoorLeadMinutes} minutes before Fajr')),
+                  value: _ramadanSuhoorEnabled,
+                  onChanged: (value) async {
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.setBool('ramadan_suhoor_enabled', value);
+                    setState(() => _ramadanSuhoorEnabled = value);
+                    _recalculateTimesAndSchedules();
+                  },
+                ),
+                DropdownButtonFormField<int>(
+                  value: _suhoorLeadMinutes,
+                  decoration: InputDecoration(labelText: tr('وقت تنبيه السحور قبل الفجر', 'Suhoor alert lead time')),
+                  items: [15, 30, 45, 60].map((v) => DropdownMenuItem(value: v, child: Text('$v ${tr('دقيقة', 'minutes')}'))).toList(),
+                  onChanged: (value) async {
+                    if (value == null) return;
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.setInt('ramadan_suhoor_lead', value);
+                    setState(() => _suhoorLeadMinutes = value);
+                    _recalculateTimesAndSchedules();
+                  },
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(tr('تنبيه الإفطار', 'Iftar reminder')),
+                  subtitle: Text(tr('قبل المغرب بـ ${_iftarLeadMinutes} دقيقة', '${_iftarLeadMinutes} minutes before Maghrib')),
+                  value: _ramadanIftarEnabled,
+                  onChanged: (value) async {
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.setBool('ramadan_iftar_enabled', value);
+                    setState(() => _ramadanIftarEnabled = value);
+                    _recalculateTimesAndSchedules();
+                  },
+                ),
+                DropdownButtonFormField<int>(
+                  value: _iftarLeadMinutes,
+                  decoration: InputDecoration(labelText: tr('وقت تنبيه الإفطار قبل المغرب', 'Iftar alert lead time')),
+                  items: [5, 10, 15, 30].map((v) => DropdownMenuItem(value: v, child: Text('$v ${tr('دقيقة', 'minutes')}'))).toList(),
+                  onChanged: (value) async {
+                    if (value == null) return;
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.setInt('ramadan_iftar_lead', value);
+                    setState(() => _iftarLeadMinutes = value);
+                    _recalculateTimesAndSchedules();
+                  },
+                ),
+                const SizedBox(height: 4),
+                Text(tr('تُجدول التنبيهات في أيام رمضان فقط، وتتجدد حسب موقعك ومواقيت الصلاة.', 'Reminders are scheduled only during Ramadan and update with your location and prayer times.'),
+                    style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
         SwitchListTile(
           title: Text(tx('تنبيه صيام الأيام البيض (١٣، ١٤، ١٥)')),
           subtitle: Text(tx('تذكير مساء اليوم السابق للأيام البيض')),
