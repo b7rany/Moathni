@@ -30,6 +30,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
 
+          # Create an original short notification bell tone (synthesized; no third-party recording).
+          ffmpeg -hide_banner -loglevel error -y -f lavfi -i "aevalsrc=0.42*sin(2*PI*880*t)*exp(-3.2*t)+0.24*sin(2*PI*1320*t)*exp(-3.8*t)+0.12*sin(2*PI*1760*t)*exp(-4.4*t):s=44100:d=2.2" -ac 1 -b:a 96k assets/adhan_bell.mp3
+
           # Makkah recording: Seyfula Islam, CC BY 3.0.
           curl --fail --location --retry 3 --user-agent "MoathniApp/1.0 (audio attribution: assets/ADHAN_SOURCES.md)" \
             "https://upload.wikimedia.org/wikipedia/commons/a/a7/Adhan%2C_Great_Mosque_of_Mecca_-_Jan_21%2C_2013.webm" \
@@ -44,6 +47,7 @@ jobs:
           echo "a1fa4fd942401922c5c3301816384aae86956522  /tmp/adhan-general.ogg" | sha1sum --check -
           ffmpeg -hide_banner -loglevel error -y -i /tmp/adhan-general.ogg -vn -ac 1 -ar 44100 -b:a 80k assets/adhan_general.mp3
 
+          test -s assets/adhan_bell.mp3
           test -s assets/adhan.mp3
           test -s assets/adhan_makkah.mp3
           test -s assets/adhan_general.mp3
@@ -52,7 +56,7 @@ jobs:
           flutter create . --platforms android --org com.moathni.app --project-name moathni
           mkdir -p android/app/src/main/res/raw
           cp assets/adhan*.mp3 android/app/src/main/res/raw/
-          echo '<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/adhan,@raw/adhan_makkah,@raw/adhan_general" />' > android/app/src/main/res/raw/keep.xml
+          echo '<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/adhan_bell,@raw/adhan,@raw/adhan_makkah,@raw/adhan_general" />' > android/app/src/main/res/raw/keep.xml
 
       - name: Restore Android signing key
         env:
