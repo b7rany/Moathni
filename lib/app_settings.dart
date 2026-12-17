@@ -6,6 +6,7 @@ class AppSettings extends ChangeNotifier with WidgetsBindingObserver {
   String theme = 'system'; // system | light | dark
   String lang = 'system'; // system | ar | en
   String adhanId = 'adhan_wadie'; // اسم ملف الأذان المختار بدون الامتداد
+  String? customAdhanPath; // ملف أذان اختاره المستخدم من الاستديو
 
   bool get isEn => lang == 'system'
       ? WidgetsBinding.instance.platformDispatcher.locale.languageCode != 'ar'
@@ -22,6 +23,7 @@ class AppSettings extends ChangeNotifier with WidgetsBindingObserver {
     theme = p.getString('app_theme') ?? 'system';
     lang = p.getString('app_lang') ?? 'system';
     adhanId = p.getString('adhan_id') ?? 'adhan_wadie';
+    customAdhanPath = p.getString('custom_adhan_path');
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -32,6 +34,13 @@ class AppSettings extends ChangeNotifier with WidgetsBindingObserver {
     final p = await SharedPreferences.getInstance();
     await p.setString('app_theme', theme);
     await p.setString('app_lang', lang);
+  }
+
+  Future<void> setCustomAdhanPath(String path) async {
+    customAdhanPath = path;
+    notifyListeners();
+    final p = await SharedPreferences.getInstance();
+    await p.setString('custom_adhan_path', path);
   }
 
   Future<void> setAdhan(String id) async {
