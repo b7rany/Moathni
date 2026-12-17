@@ -21,7 +21,15 @@ class AdhanOption {
 const List<AdhanOption> adhanOptions = [
   AdhanOption('adhan_bell', 'جرس التنبيه (افتراضي)', 'Notification bell (default)'),
   AdhanOption('adhan', 'الأذان الحالي في التطبيق', 'Current in-app adhan'),
-  AdhanOption('adhan_general', 'أذان عام (CC0)', 'General adhan (CC0)'),
+  AdhanOption('adhan_general', 'أذان جميل – آدم (CC0)', 'Beautiful Adhan – Adam (CC0)'),
+  AdhanOption('adhan_makkah', 'أذان مكة – تسجيل 2013 (CC BY 3.0)', 'Makkah Adhan – 2013 (CC BY 3.0)'),
+  AdhanOption('adhan_doha_fajr', 'أذان الدوحة – الفجر (Public Domain Mark)', 'Doha Adhan – Fajr (Public Domain Mark)'),
+  AdhanOption('adhan_doha_dhuhr', 'أذان الدوحة – الظهر (Public Domain Mark)', 'Doha Adhan – Dhuhr (Public Domain Mark)'),
+  AdhanOption('adhan_doha_asr', 'أذان الدوحة – العصر (Public Domain Mark)', 'Doha Adhan – Asr (Public Domain Mark)'),
+  AdhanOption('adhan_doha_maghrib', 'أذان الدوحة – المغرب (Public Domain Mark)', 'Doha Adhan – Maghrib (Public Domain Mark)'),
+  AdhanOption('adhan_doha_isha', 'أذان الدوحة – العشاء (Public Domain Mark)', 'Doha Adhan – Isha (Public Domain Mark)'),
+  AdhanOption('adhan_muslim_call', 'أذان – عائشة (CC0)', 'Adhan – Aishatu98 (CC0)'),
+  AdhanOption('adhan_short', 'نداء الصلاة – عائشة (CC0)', 'Call to prayer – Aishatu98 (CC0)'),
 ];
 
 @pragma('vm:entry-point')
