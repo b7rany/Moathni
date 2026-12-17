@@ -399,7 +399,7 @@ class _MoathniHomeState extends State<MoathniHome> {
       hijriDayOffset: _hijriDayOffset,
     );
 
-    final ramadanDays = List.generate(14, (d) {
+    final ramadanDays = List.generate(35, (d) {
       final date = now.add(Duration(days: d));
       final t = PrayerTimes(
         coordinates,
@@ -417,6 +417,7 @@ class _MoathniHomeState extends State<MoathniHome> {
       iftarEnabled: _ramadanIftarEnabled,
       suhoorLeadMinutes: _suhoorLeadMinutes,
       iftarLeadMinutes: _iftarLeadMinutes,
+      hijriDayOffset: _hijriDayOffset,
     );
   }
 
