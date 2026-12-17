@@ -25,3 +25,25 @@ This recording is not bundled yet because the downloadable source file could not
 
 ## Yemen
 No Yemeni recording is bundled until the recording's identity/source and redistribution permission are verified. Public availability for listening or download alone is not sufficient permission to redistribute it inside the app.
+
+
+## Doha, Qatar – five prayer-time recordings
+- App assets: `adhan_doha_fajr.mp3`, `adhan_doha_dhuhr.mp3`, `adhan_doha_asr.mp3`, `adhan_doha_maghrib.mp3`, `adhan_doha_isha.mp3`
+- Source collection: https://archive.org/details/adhan.recordings.from.doha.qatar
+- Uploader/collection: Doha, Qatar; recordings dated 2013–2014.
+- Mark shown on the collection page: Public Domain Mark 1.0 – https://creativecommons.org/publicdomain/mark/1.0/
+- The five MP3 source filenames are listed on the collection download page. The build transcodes them to mono MP3 at 80 kbps.
+- Note: Public Domain Mark indicates that the work is believed to be free of known copyright restrictions; preserve the source and mark information.
+
+## Additional CC0 recordings
+- App asset: `adhan_muslim_call.mp3`
+- Creator: Aishatu98.
+- Source: https://commons.wikimedia.org/wiki/File:Muslim_calling_to_prayer.ogg
+- License: CC0 1.0 – https://creativecommons.org/publicdomain/zero/1.0/
+- Modifications: Transcoded from Ogg Vorbis to mono MP3 at 80 kbps.
+
+- App asset: `adhan_short.mp3`
+- Creator: Aishatu98.
+- Source: https://commons.wikimedia.org/wiki/File:Adhan.ogg
+- License: CC0 1.0 – https://creativecommons.org/publicdomain/zero/1.0/
+- Modifications: Transcoded from Ogg Vorbis to mono MP3 at 80 kbps.
