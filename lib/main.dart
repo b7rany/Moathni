@@ -846,7 +846,7 @@ class _MoathniHomeState extends State<MoathniHome> {
             title: Text(tr('اختيار أذان من الاستديو', 'Choose adhan from audio library')),
             subtitle: Text(appSettings.customAdhanPath == null
                 ? tr('اختر ملفاً صوتياً من هاتفك لحفظه داخل التطبيق', 'Choose an audio file to store inside the app')
-                : tr('تم اختيار ملف صوتي من جهازك', 'A custom audio file is selected')),
+                : tr('تم حفظ الملف؛ يستخدم للمعاينة داخل التطبيق. إشعارات الصلاة تستخدم صوت وديع حمادي المضمّن.', 'File saved for in-app preview. Prayer notifications continue using the bundled Wadie Hammadi sound.')),
             trailing: const Icon(Icons.folder_open),
             onTap: _pickCustomAdhan,
           ),
