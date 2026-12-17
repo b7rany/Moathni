@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// رقم الإصدار المعتمد للتطبيق.
+const String appVersion = '1.1.0';
+
 /// إعدادات المظهر واللغة (تلقائي يتبع إعدادات الهاتف)
 class AppSettings extends ChangeNotifier with WidgetsBindingObserver {
   String theme = 'system'; // system | light | dark
