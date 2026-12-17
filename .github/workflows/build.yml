@@ -21,15 +21,38 @@ jobs:
           flutter-version: '3.27.4'
           channel: 'stable'
 
-      - name: Prepare adhan sound and fresh Android project
+      - name: Prepare licensed adhan audio and fresh Android project
         run: |
+          set -euo pipefail
           mkdir -p assets
-          if [ ! -f assets/adhan.mp3 ]; then cp android/app/src/main/res/raw/adhan.mp3 assets/adhan.mp3; fi
+          if [ ! -s assets/adhan.mp3 ]; then cp android/app/src/main/res/raw/adhan.mp3 assets/adhan.mp3; fi
+
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+          # Makkah recording: Seyfula Islam, CC BY 3.0.
+          curl --fail --location --retry 3 --user-agent "MoathniApp/1.0 (audio attribution: assets/ADHAN_SOURCES.md)" \
+            "https://upload.wikimedia.org/wikipedia/commons/a/a7/Adhan%2C_Great_Mosque_of_Mecca_-_Jan_21%2C_2013.webm" \
+            -o /tmp/adhan-makkah.webm
+          echo "818becd553dde887095641bd1c86549db44060bc  /tmp/adhan-makkah.webm" | sha1sum --check -
+          ffmpeg -hide_banner -loglevel error -y -i /tmp/adhan-makkah.webm -vn -ac 1 -ar 44100 -b:a 96k assets/adhan_makkah.mp3
+
+          # General recording: Adam-synagda, CC0 1.0.
+          curl --fail --location --retry 3 --user-agent "MoathniApp/1.0 (audio attribution: assets/ADHAN_SOURCES.md)" \
+            "https://upload.wikimedia.org/wikipedia/commons/b/b0/Beautiful_adhan.ogg" \
+            -o /tmp/adhan-general.ogg
+          echo "a1fa4fd942401922c5c3301816384aae86956522  /tmp/adhan-general.ogg" | sha1sum --check -
+          ffmpeg -hide_banner -loglevel error -y -i /tmp/adhan-general.ogg -vn -ac 1 -ar 44100 -b:a 80k assets/adhan_general.mp3
+
+          test -s assets/adhan.mp3
+          test -s assets/adhan_makkah.mp3
+          test -s assets/adhan_general.mp3
+
           rm -rf android
           flutter create . --platforms android --org com.moathni.app --project-name moathni
           mkdir -p android/app/src/main/res/raw
           cp assets/adhan*.mp3 android/app/src/main/res/raw/
-          echo '<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/adhan" />' > android/app/src/main/res/raw/keep.xml
+          echo '<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/adhan,@raw/adhan_makkah,@raw/adhan_general" />' > android/app/src/main/res/raw/keep.xml
 
       - name: Restore Android signing key
         env:
