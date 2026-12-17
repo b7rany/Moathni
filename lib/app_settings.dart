@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class AppSettings extends ChangeNotifier with WidgetsBindingObserver {
   String theme = 'system'; // system | light | dark
   String lang = 'system'; // system | ar | en
-  String adhanId = 'adhan_bell'; // اسم ملف الأذان المختار بدون الامتداد
+  String adhanId = 'adhan_wadie'; // اسم ملف الأذان المختار بدون الامتداد
 
   bool get isEn => lang == 'system'
       ? WidgetsBinding.instance.platformDispatcher.locale.languageCode != 'ar'
@@ -21,7 +21,7 @@ class AppSettings extends ChangeNotifier with WidgetsBindingObserver {
     final p = await SharedPreferences.getInstance();
     theme = p.getString('app_theme') ?? 'system';
     lang = p.getString('app_lang') ?? 'system';
-    adhanId = p.getString('adhan_id') ?? 'adhan_bell';
+    adhanId = p.getString('adhan_id') ?? 'adhan_wadie';
     WidgetsBinding.instance.addObserver(this);
   }
 
