@@ -210,9 +210,10 @@ class AdhanAndFastingService {
     required bool iftarEnabled,
     required int suhoorLeadMinutes,
     required int iftarLeadMinutes,
+    int hijriDayOffset = 0,
   }) async {
     await _configureLocalTimeZone();
-    for (var id = 3000; id < 3028; id++) {
+    for (var id = 3000; id < 3070; id++) {
       await _notificationsPlugin.cancel(id);
     }
     if (muted) return;
@@ -222,7 +223,7 @@ class AdhanAndFastingService {
       if (days[day].length < 2) continue;
       final fajr = days[day][0];
       final maghrib = days[day][1];
-      final hijri = adjustedHijriForDate(fajr);
+      final hijri = adjustedHijriForDate(fajr, hijriDayOffset: hijriDayOffset);
       if (hijri.hMonth != 9) continue;
 
       final suhoorTime = fajr.subtract(Duration(minutes: suhoorLeadMinutes));
