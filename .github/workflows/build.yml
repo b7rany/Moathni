@@ -21,67 +21,15 @@ jobs:
           flutter-version: '3.27.4'
           channel: 'stable'
 
-      - name: Prepare licensed adhan audio and fresh Android project
+      - name: Prepare bundled Wadie adhan and fresh Android project
         run: |
           set -euo pipefail
-          mkdir -p assets
-          if [ ! -s assets/adhan.mp3 ]; then cp android/app/src/main/res/raw/adhan.mp3 assets/adhan.mp3; fi
-
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
-
-          # Create an original short notification bell tone (synthesized; no third-party recording).
-          ffmpeg -hide_banner -loglevel error -y -f lavfi -i "aevalsrc=0.42*sin(2*PI*880*t)*exp(-3.2*t)+0.24*sin(2*PI*1320*t)*exp(-3.8*t)+0.12*sin(2*PI*1760*t)*exp(-4.4*t):s=44100:d=2.2" -ac 1 -b:a 96k assets/adhan_bell.mp3
-
-          # Makkah recording: Seyfula Islam, CC BY 3.0.
-          curl --fail --location --retry 3 --user-agent "MoathniApp/1.0 (audio attribution: assets/ADHAN_SOURCES.md)" \
-            "https://upload.wikimedia.org/wikipedia/commons/a/a7/Adhan%2C_Great_Mosque_of_Mecca_-_Jan_21%2C_2013.webm" \
-            -o /tmp/adhan-makkah.webm
-          echo "818becd553dde887095641bd1c86549db44060bc  /tmp/adhan-makkah.webm" | sha1sum --check -
-          ffmpeg -hide_banner -loglevel error -y -i /tmp/adhan-makkah.webm -vn -ac 1 -ar 44100 -b:a 96k assets/adhan_makkah.mp3
-
-          # General recording: Adam-synagda, CC0 1.0.
-          curl --fail --location --retry 3 --user-agent "MoathniApp/1.0 (audio attribution: assets/ADHAN_SOURCES.md)" \
-            "https://upload.wikimedia.org/wikipedia/commons/b/b0/Beautiful_adhan.ogg" \
-            -o /tmp/adhan-general.ogg
-          echo "a1fa4fd942401922c5c3301816384aae86956522  /tmp/adhan-general.ogg" | sha1sum --check -
-          ffmpeg -hide_banner -loglevel error -y -i /tmp/adhan-general.ogg -vn -ac 1 -ar 44100 -b:a 80k assets/adhan_general.mp3
-
-          # Doha, Qatar: five recordings marked Public Domain Mark 1.0 on Internet Archive.
-          base="https://archive.org/download/adhan.recordings.from.doha.qatar"
-          for prayer in "fajr:01_Fajr" "dhuhr:02_Dhuhr" "asr:03_Asr" "maghrib:04_Maghrib" "isha:05_Isha"; do
-            id="${prayer%%:*}"
-            suffix="${prayer#*:}"
-            curl --fail --location --retry 3 --user-agent "MoathniApp/1.0 (source and license in assets/ADHAN_SOURCES.md)" \
-              "$base/Adhan_Doha_Qatar_${suffix}_Adhan.mp3" -o "/tmp/adhan-doha-${id}.mp3"
-            ffmpeg -hide_banner -loglevel error -y -i "/tmp/adhan-doha-${id}.mp3" -vn -ac 1 -ar 44100 -b:a 80k "assets/adhan_doha_${id}.mp3"
-            test -s "assets/adhan_doha_${id}.mp3"
-          done
-
-          # Two additional CC0 recordings by Aishatu98 on Wikimedia Commons.
-          curl --fail --location --retry 3 --user-agent "MoathniApp/1.0 (audio attribution: assets/ADHAN_SOURCES.md)" \
-            "https://upload.wikimedia.org/wikipedia/commons/a/a9/Muslim_calling_to_prayer.ogg" -o /tmp/adhan-muslim-call.ogg
-          ffmpeg -hide_banner -loglevel error -y -i /tmp/adhan-muslim-call.ogg -vn -ac 1 -ar 44100 -b:a 80k assets/adhan_muslim_call.mp3
-
-          curl --fail --location --retry 3 --user-agent "MoathniApp/1.0 (audio attribution: assets/ADHAN_SOURCES.md)" \
-            "https://upload.wikimedia.org/wikipedia/commons/e/e7/Adhan.ogg" -o /tmp/adhan-short.ogg
-          echo "b86432f1581e11f898de1dc3402af0d541af110e  /tmp/adhan-short.ogg" | sha1sum --check -
-          ffmpeg -hide_banner -loglevel error -y -i /tmp/adhan-short.ogg -vn -ac 1 -ar 44100 -b:a 80k assets/adhan_short.mp3
-
-          test -s assets/adhan_bell.mp3
-          test -s assets/adhan.mp3
-          test -s assets/adhan_makkah.mp3
-          test -s assets/adhan_general.mp3
-          test -s assets/adhan_muslim_call.mp3
-          test -s assets/adhan_short.mp3
-          for prayer in fajr dhuhr asr maghrib isha; do test -s "assets/adhan_doha_${prayer}.mp3"; done
-
+          test -s assets/adhan_wadie.mp3
           rm -rf android
           flutter create . --platforms android --org com.moathni.app --project-name moathni
           mkdir -p android/app/src/main/res/raw
-          cp assets/adhan*.mp3 android/app/src/main/res/raw/
-          raw_names=$(find android/app/src/main/res/raw -maxdepth 1 -name 'adhan*.mp3' -printf '@raw/%f,' | sed 's/\.mp3//g')
-          echo "<resources xmlns:tools=\"http://schemas.android.com/tools\" tools:keep=\"$raw_names\" />" > android/app/src/main/res/raw/keep.xml
+          cp assets/adhan_wadie.mp3 android/app/src/main/res/raw/adhan_wadie.mp3
+          echo '<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/adhan_wadie" />' > android/app/src/main/res/raw/keep.xml
 
       - name: Restore Android signing key
         env:
