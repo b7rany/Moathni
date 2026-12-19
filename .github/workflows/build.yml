@@ -104,6 +104,26 @@ jobs:
             mkdir -p "$d"
             convert assets/icon.png -resize ${pair#*:}x${pair#*:} "$d/ic_launcher.png"
           done
+      - name: Set a unique app version for every new build
+        if: github.event_name != 'pull_request'
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          python3 - <<'PYCODE'
+          import os, re
+          from pathlib import Path
+          p = Path("pubspec.yaml")
+          s = p.read_text(encoding="utf-8")
+          m = re.search(r"(?m)^version:\s*['\"]?(\d+)\.(\d+)\.(\d+)\+(\d+)['\"]?\s*$", s)
+          if not m:
+              raise SystemExit("Cannot parse pubspec version")
+          major, minor, patch, _ = map(int, m.groups())
+          build = int(os.environ["BUILD_NUMBER"])
+          version = f"{major}.{minor}.{patch + build}+{build}"
+          s = re.sub(r"(?m)^version:.*$", f"version: {version}", s, count=1)
+          p.write_text(s, encoding="utf-8")
+          print(f"APK version: {version}")
+          PYCODE
       - run: flutter pub get
       - run: flutter build apk --release --no-shrink
       - run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/Moathni.apk
