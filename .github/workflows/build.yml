@@ -127,7 +127,7 @@ jobs:
           settings = Path("lib/app_settings.dart")
           dart = settings.read_text(encoding="utf-8")
           dart, count = re.subn(
-              r"(?m)^const String appVersion = ['"][^'"]+['"];",
+              r"(?m)^const String appVersion = '[^']+';",
               f"const String appVersion = '{major}.{minor}.{patch + build}';",
               dart,
               count=1,
