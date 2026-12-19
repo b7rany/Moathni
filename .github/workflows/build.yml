@@ -122,7 +122,21 @@ jobs:
           version = f"{major}.{minor}.{patch + build}+{build}"
           s = re.sub(r"(?m)^version:.*$", f"version: {version}", s, count=1)
           p.write_text(s, encoding="utf-8")
+
+          # Keep the version shown inside the app in sync with pubspec.yaml.
+          settings = Path("lib/app_settings.dart")
+          dart = settings.read_text(encoding="utf-8")
+          dart, count = re.subn(
+              r"(?m)^const String appVersion = ['"][^'"]+['"];",
+              f"const String appVersion = '{major}.{minor}.{patch + build}';",
+              dart,
+              count=1,
+          )
+          if count != 1:
+              raise SystemExit("Cannot update appVersion in lib/app_settings.dart")
+          settings.write_text(dart, encoding="utf-8")
           print(f"APK version: {version}")
+          print(f"In-app version: {major}.{minor}.{patch + build}")
           PYCODE
       - run: flutter pub get
       - run: flutter build apk --release --no-shrink
