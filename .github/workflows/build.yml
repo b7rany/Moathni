@@ -1,5 +1,5 @@
 name: Build Moathni APK
-run-name: ${{ github.event_name == 'pull_request' && format('فحص موذني - طلب دمج #{0}', github.event.pull_request.number) || format('موذني - الإصدار 1.1.{0}+{0}', github.run_number) }}
+run-name: موذني - بناء رقم ${{ github.run_number }}
 
 on:
   workflow_dispatch:
