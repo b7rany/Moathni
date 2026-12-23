@@ -1,4 +1,7 @@
 name: Build Moathni APK
+
+permissions:
+  contents: write
 run-name: موذني - بناء رقم ${{ github.run_number }}
 
 on:
@@ -146,3 +149,17 @@ jobs:
         with:
           name: Moathni
           path: build/app/outputs/flutter-apk/Moathni.apk
+
+      - name: Publish APK download Release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: build-${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          APK='build/app/outputs/flutter-apk/Moathni.apk'
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" --title "APK build ${{ github.run_number }}" --notes "Automated APK build from main."
+          fi
