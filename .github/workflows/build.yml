@@ -12,8 +12,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -142,7 +142,7 @@ jobs:
       - run: flutter pub get
       - run: flutter build apk --release --no-shrink
       - run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/Moathni.apk
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Moathni
           path: build/app/outputs/flutter-apk/Moathni.apk
